@@ -57,16 +57,21 @@ let $params := map:map()
 let $sort-direction := if (fn:starts-with($order, '-')) then 'descending' else 'ascending'
 let $sort-word := lower-case(replace($order, '-', ''))
 
-(: When ordering by decision date, only include judgments that have a Work date
-   in the range index. Docs without that path otherwise surface at one end of
-   the sorted result set. :)
-let $has-decision-date-query := if ($sort-word = 'date') then
-    cts:path-range-query(
-        'akn:judgment/akn:meta/akn:identification/akn:FRBRWork/akn:FRBRdate/@date',
-        '>=',
-        xs:date('0001-01-01')
-    )
-else ()
+(: Public searches only include published judgments and retain the existing
+   behaviour of omitting documents without a decision date when sorting by date.
+   Editor searches that include unpublished judgments must keep undated documents
+   in the result set so changing the sort does not alter the document count. :)
+let $has-decision-date-query :=
+    if (
+        $sort-word = 'date'
+        and not($show_unpublished or $only_unpublished)
+    ) then
+        cts:path-range-query(
+            'akn:judgment/akn:meta/akn:identification/akn:FRBRWork/akn:FRBRdate/@date',
+            '>=',
+            xs:date('0001-01-01')
+        )
+    else ()
 
 (: Build the main query :)
 let $query := cts:and-query((filters:build-search-query($params), $has-decision-date-query))
