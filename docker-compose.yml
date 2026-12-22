@@ -20,6 +20,14 @@ services:
       timeout: 60s
       retries: 30
 
+  setup:
+    build: .
+    profiles: [setup]
+    network_mode: "service:marklogic"
+    depends_on:
+      marklogic:
+        condition: service_healthy
+
 networks:
   default:
     name: caselaw
