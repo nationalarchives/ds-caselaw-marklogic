@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+admin_curl() {
+  curl --silent --show-error --fail --anyauth --user admin:admin "$@"
+}
+
+version=$(find src development_scripts build.gradle gradle*.properties -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d " " -f 1)
+version_url="http://localhost:8000/v1/documents?uri=/local-setup-version.txt"
+
+# Empty if it isn't set up yet
+installed=$(admin_curl --retry 10 --retry-delay 1 --retry-connrefused "$version_url" 2>/dev/null || true)
+
+if [[ "$installed" == "$version" ]]; then
+  echo "MarkLogic is already set up"
+  exit 0
+fi
+
+if [[ -n "$installed" ]]; then
+  # The new version goes in at the end, so a setup that stops halfway runs again
+  admin_curl -X DELETE "$version_url"
+fi
+
+echo "Deploying the configuration"
+gradle --no-daemon --offline --quiet mlWaitTillReady mlDeploy -PmlDatabaseNamesAndReplicaCounts=
+
+echo "Loading the test documents"
+python3 development_scripts/populate_from_caselaw.py
+
+echo "Giving each app's user its own name as a password"
+for user_file in src/main/ml-config/security/users/*.json; do
+  user=$(basename "$user_file" .json)
+  admin_curl -X PUT -H "Content-Type: application/json" -d "{\"password\": \"$user\"}" \
+    "http://localhost:8002/manage/v2/users/$user/properties"
+done
+
+admin_curl -X PUT -H "Content-Type: text/plain" -d "$version" "$version_url"
+echo "MarkLogic is ready"

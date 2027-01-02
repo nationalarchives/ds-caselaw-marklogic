@@ -46,7 +46,7 @@ def load_fixture_from_files(file_prefix: str) -> None:
     print(f">> Source files read to memory… ({len(content)}, {len(properties)} bytes)")
 
     response = requests.put(
-        f"http://admin:admin@localhost:8011/LATEST/documents?uri={ml_url}&collection=judgment",
+        f"http://admin:admin@localhost:8011/LATEST/documents?uri={ml_url}&collection=judgment&perm:rest-reader=read",
         data=content,
     )
     test_response(response)

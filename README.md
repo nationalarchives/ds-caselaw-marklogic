@@ -44,6 +44,18 @@ MarkLogic changes are deployed manually to both staging and production.
 
 ## Local Setup
 
+The quickest way to get a local MarkLogic with test documents in it is:
+
+```
+docker network create caselaw
+docker compose run --rm --build setup
+```
+
+Each app's user gets its own name as a password, for example `caselaw-editor-ui`. Run the `docker compose` command again
+after changing the configuration.
+
+The numbered steps below do this by hand, apart from the passwords, so apps then need to connect as `admin`.
+
 ### 1. Run a marklogic docker container
 
 A `docker-compose.yml` file for running Marklogic locally is included.
